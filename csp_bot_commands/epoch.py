@@ -3,6 +3,8 @@ from decimal import Decimal, InvalidOperation
 
 from csp_bot import BaseCommand, BaseCommandModel, BotCommand, Message, ReplyCommand
 
+from .reply import reply
+
 __all__ = ("EpochCommand", "EpochCommandModel")
 
 _EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
@@ -44,7 +46,7 @@ class EpochCommand(ReplyCommand):
                     content = instant.isoformat().replace("+00:00", "Z")
             except (ValueError, OverflowError, InvalidOperation) as exc:
                 content = f"Cannot convert timestamp: {exc}"
-        return Message(content=content, channel=command.channel, backend=command.backend)
+        return reply(command, content)
 
 
 class EpochCommandModel(BaseCommandModel):

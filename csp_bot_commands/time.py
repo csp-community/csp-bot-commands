@@ -3,6 +3,8 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from csp_bot import BaseCommand, BaseCommandModel, BotCommand, Message, ReplyCommand
 
+from .reply import reply
+
 __all__ = ("TimeCommand", "TimeCommandModel")
 
 
@@ -46,7 +48,7 @@ class TimeCommand(ReplyCommand):
                 content = f"Unknown timezone: {exc.args[0]}. Use an IANA name such as America/New_York."
             except ValueError as exc:
                 content = str(exc)
-        return Message(content=content, channel=command.channel, backend=command.backend)
+        return reply(command, content)
 
 
 class TimeCommandModel(BaseCommandModel):

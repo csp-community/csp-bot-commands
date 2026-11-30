@@ -1,9 +1,7 @@
 import logging
 from random import choice
-from typing import cast
 
-from csp_bot import BaseCommand, BaseCommandModel, BotCommand, Message, ReplyToOtherCommand, mention_user
-from csp_bot.utils import Backend
+from csp_bot import BaseCommand, BaseCommandModel, BotCommand, Message, ReplyToOtherCommand
 
 from .common import (
     BEER,
@@ -47,6 +45,7 @@ from .common import (
     ZEN,
     a_or_an,
 )
+from .reply import joined, reply
 
 __all__ = (
     "FunCommand",
@@ -67,127 +66,123 @@ class FunCommand(ReplyToOtherCommand):
 
     def execute(self, command: BotCommand) -> Message | None:
         log.info(f"Fun command: {command}")
-        author = mention_user(command.source, cast(Backend, command.backend))
-        target = [mention_user(user, cast(Backend, command.backend)) for user in command.targets]
-        if not target:
+        author = command.source
+        targets = joined(command.targets)
+        if not targets:
             return
         if "icelandic" in command.args:
-            message = f'{author} consoles {" ".join(target)} with an Icelandic folk saying: "{choice(ICELANDIC)}"'
+            message = [author, " consoles ", *targets, f' with an Icelandic folk saying: "{choice(ICELANDIC)}"']
         elif "german" in command.args:
-            message = f"{author} teaches {' '.join(target)} some German: {choice(GERMAN)}. Prost!"
+            message = [author, " teaches ", *targets, f" some German: {choice(GERMAN)}. Prost!"]
         elif "cocktail" in command.args:
             venue = choice(DRINKING_ESTABLISHMENTS)
             cocktail = choice(COCKTAILS)
-            message = f'{author} calls {" ".join(target)} over to the {venue} for a cocktail: "How about {a_or_an(cocktail)} {cocktail}?"'
+            message = [author, " calls ", *targets, f' over to the {venue} for a cocktail: "How about {a_or_an(cocktail)} {cocktail}?"']
         elif "beer" in command.args:
             venue = choice(DRINKING_ESTABLISHMENTS)
             beer = choice(BEER)
-            message = f'{author} calls {" ".join(target)} over to the {venue} for a beer: "How about {a_or_an(beer)} {beer}?"'
+            message = [author, " calls ", *targets, f' over to the {venue} for a beer: "How about {a_or_an(beer)} {beer}?"']
         elif "dune" in command.args:
             quote = choice(DUNE)
-            message = f'{author} scrapes wisdom for {" ".join(target)} off the sands of Arrakis: "{quote}"'
+            message = [author, " scrapes wisdom for ", *targets, f' off the sands of Arrakis: "{quote}"']
         elif "bush" in command.args:
             quote = choice(BUSH)
-            message = f'{author} impresses {" ".join(target)} with a quote from George W. Bush: "{quote}"'
+            message = [author, " impresses ", *targets, f' with a quote from George W. Bush: "{quote}"']
         elif "shakespeare" in command.args:
             insult = f"Thou {choice(SHAKEPEREAN_MODIFIERS_ONE)} {choice(SHAKEPEREAN_MODIFIERS_TWO)} {choice(SHAKESPEREAN_NOUNS)}!"
-            message = f'{author} hurls a Shakespearean insult at {" ".join(target)}: "{insult}"'
+            message = [author, " hurls a Shakespearean insult at ", *targets, f': "{insult}"']
         elif "yogi" in command.args:
             quote = choice(YOGI)
-            message = f'{author} shares some Yogi Berra wisdom with {" ".join(target)}: "{quote}"'
+            message = [author, " shares some Yogi Berra wisdom with ", *targets, f': "{quote}"']
         elif "tolkien" in command.args:
             quote = choice(TOLKIEN)
-            message = f'{author} offers {" ".join(target)} wisdom from Middle-earth: "{quote}"'
+            message = [author, " offers ", *targets, f' wisdom from Middle-earth: "{quote}"']
         elif "fortune" in command.args:
             quote = choice(FORTUNE)
-            message = f'{author} cracks open a fortune cookie for {" ".join(target)}: "{quote}"'
+            message = [author, " cracks open a fortune cookie for ", *targets, f': "{quote}"']
         elif "pratchett" in command.args:
             quote = choice(PRATCHETT)
-            message = f'{author} enlightens {" ".join(target)} with Pratchett: "{quote}"'
+            message = [author, " enlightens ", *targets, f' with Pratchett: "{quote}"']
         elif "wilde" in command.args:
             quote = choice(WILDE)
-            message = f'{author} graces {" ".join(target)} with an Oscar Wilde quip: "{quote}"'
+            message = [author, " graces ", *targets, f' with an Oscar Wilde quip: "{quote}"']
         elif "wine" in command.args:
             venue = choice(DRINKING_ESTABLISHMENTS)
             wine = choice(WINE)
-            message = f'{author} calls {" ".join(target)} over to the {venue} for a glass of wine: "How about {a_or_an(wine)} {wine}?"'
+            message = [author, " calls ", *targets, f' over to the {venue} for a glass of wine: "How about {a_or_an(wine)} {wine}?"']
         elif "nietzsche" in command.args:
             quote = choice(NIETZSCHE)
-            message = f'{author} darkly enlightens {" ".join(target)} with Nietzsche: "{quote}"'
+            message = [author, " darkly enlightens ", *targets, f' with Nietzsche: "{quote}"']
         elif "twain" in command.args:
             quote = choice(TWAIN)
-            message = f'{author} shares a Mark Twain quip with {" ".join(target)}: "{quote}"'
+            message = [author, " shares a Mark Twain quip with ", *targets, f': "{quote}"']
         elif "zen" in command.args:
             quote = choice(ZEN)
-            message = f'{author} offers {" ".join(target)} a moment of zen: "{quote}"'
+            message = [author, " offers ", *targets, f' a moment of zen: "{quote}"']
         elif "stoic" in command.args:
             quote = choice(STOIC)
-            message = f'{author} offers {" ".join(target)} some Stoic counsel: "{quote}"'
+            message = [author, " offers ", *targets, f' some Stoic counsel: "{quote}"']
         elif "churchill" in command.args:
             quote = choice(CHURCHILL)
-            message = f'{author} channels Churchill for {" ".join(target)}: "{quote}"'
+            message = [author, " channels Churchill for ", *targets, f': "{quote}"']
         elif "confucius" in command.args:
             quote = choice(CONFUCIUS)
-            message = f'{author} shares ancient wisdom with {" ".join(target)}: "Confucius says: {quote}"'
+            message = [author, " shares ancient wisdom with ", *targets, f': "Confucius says: {quote}"']
         elif "starwars" in command.args:
             quote = choice(STARWARS)
-            message = f'{author} reaches for the Force on behalf of {" ".join(target)}: "{quote}"'
+            message = [author, " reaches for the Force on behalf of ", *targets, f': "{quote}"']
         elif "hitch" in command.args:
             quote = choice(HITCHHIKER)
-            message = f'{author} consults the Guide for {" ".join(target)}: "{quote}"'
+            message = [author, " consults the Guide for ", *targets, f': "{quote}"']
         elif "hemingway" in command.args:
             quote = choice(HEMINGWAY)
-            message = f'{author} pours a drink and quotes Hemingway for {" ".join(target)}: "{quote}"'
+            message = [author, " pours a drink and quotes Hemingway for ", *targets, f': "{quote}"']
         elif "dad" in command.args:
             joke = choice(DAD_JOKES)
-            message = f'{author} subjects {" ".join(target)} to a dad joke: "{joke}"'
+            message = [author, " subjects ", *targets, f' to a dad joke: "{joke}"']
         elif "chuck" in command.args:
             fact = choice(CHUCK_NORRIS)
-            message = f'{author} informs {" ".join(target)} of a Chuck Norris fact: "{fact}"'
+            message = [author, " informs ", *targets, f' of a Chuck Norris fact: "{fact}"']
         elif "soviet" in command.args:
             soviet = choice(SOVIET)
-            message = f'{author} reminds {" ".join(target)}: "{soviet}"'
+            message = [author, " reminds ", *targets, f': "{soviet}"']
         elif "conspiracy" in command.args:
             theory = choice(CONSPIRACY)
-            message = f'{author} whispers to {" ".join(target)}: "{theory}"'
+            message = [author, " whispers to ", *targets, f': "{theory}"']
         elif "magic8" in command.args:
             response = choice(MAGIC8)
-            message = f'{author} shakes the Magic 8-Ball for {" ".join(target)}: "\U0001f3b1 {response}"'
+            message = [author, " shakes the Magic 8-Ball for ", *targets, f': "\U0001f3b1 {response}"']
         elif "compliment" in command.args:
             compliment = choice(COMPLIMENTS)
-            message = f'{author} lavishes praise on {" ".join(target)}: "{compliment}"'
+            message = [author, " lavishes praise on ", *targets, f': "{compliment}"']
         elif "latin" in command.args:
             phrase = choice(LATIN)
-            message = f'{author} schools {" ".join(target)} in Latin: "{phrase}"'
+            message = [author, " schools ", *targets, f' in Latin: "{phrase}"']
         elif "pirate" in command.args:
             taunt = choice(PIRATE)
-            message = f'{author} makes {" ".join(target)} walk the plank: "{taunt}"'
+            message = [author, " makes ", *targets, f' walk the plank: "{taunt}"']
         elif "corporate" in command.args:
             buzzword = choice(CORPORATE)
-            message = f'{author} synergizes with {" ".join(target)}: "{buzzword}"'
+            message = [author, " synergizes with ", *targets, f': "{buzzword}"']
         elif "motivational" in command.args:
             poster = choice(MOTIVATIONAL)
-            message = f'{author} puts a poster on {" ".join(target)}\u2019s wall: "{poster}"'
+            message = [author, " puts a poster on ", *targets, f'\u2019s wall: "{poster}"']
         elif "haiku" in command.args:
             haiku = choice(HAIKU)
-            message = f"{author} composes a haiku for {' '.join(target)}:\n{haiku}"
+            message = [author, " composes a haiku for ", *targets, f":\n{haiku}"]
         elif "programming" in command.args:
             joke = choice(PROGRAMMING_JOKES)
-            message = f'{author} shares a programming joke with {" ".join(target)}: "{joke}"'
+            message = [author, " shares a programming joke with ", *targets, f': "{joke}"']
         elif "whiskey" in command.args:
             venue = choice(DRINKING_ESTABLISHMENTS)
             dram = choice(WHISKEY)
-            message = f'{author} calls {" ".join(target)} over to the {venue} for a dram: "How about {a_or_an(dram)} {dram}?"'
+            message = [author, " calls ", *targets, f' over to the {venue} for a dram: "How about {a_or_an(dram)} {dram}?"']
         elif "highfive" in command.args:
             color = choice(COLORS)
-            message = f"{author} gives {' '.join(target)} a magnificent {color} high five! \u270b"
+            message = [author, " gives ", *targets, f" a magnificent {color} high five! \u270b"]
         else:
             return None
-        return Message(
-            content=message,
-            channel=command.channel,
-            backend=command.backend,
-        )
+        return reply(command, *message)
 
 
 class FunCommandModel(BaseCommandModel):

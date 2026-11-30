@@ -1,5 +1,7 @@
 from csp_bot import BaseCommand, BaseCommandModel, BotCommand, Message, ReplyCommand
 
+from .reply import reply
+
 __all__ = ("CountCommand", "CountCommandModel")
 
 
@@ -23,7 +25,7 @@ class CountCommand(ReplyCommand):
         if len(command.args) == 1:
             text = command.args[0]
             content = f"Characters: {len(text)}\nWords: {len(text.split())}\nLines: {len(text.splitlines())}"
-        return Message(content=content, channel=command.channel, backend=command.backend)
+        return reply(command, content)
 
 
 class CountCommandModel(BaseCommandModel):

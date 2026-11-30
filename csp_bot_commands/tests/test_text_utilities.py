@@ -115,7 +115,8 @@ def test_text_utilities_parse_route_and_appear_in_help(backend, model, text, exp
     if expected is None:
         assert UUID(response.content).version == 4
     else:
-        assert expected in response.content
+        # HTML and MessageML replies break lines with <br/>.
+        assert expected in response.content.replace("<br/>", "\n")
     assert response.channel_id == "room" and response.backend == backend
     assert response.metadata["backend"] == backend
     parsed.args = (parsed.command,)

@@ -6,6 +6,8 @@ from time import sleep
 
 from csp_bot import BaseCommand, BaseCommandModel, BotCommand, Message, ReplyToOtherCommand
 
+from .reply import reply
+
 log = logging.getLogger(__name__)
 
 __all__ = (
@@ -52,18 +54,11 @@ class DelayTestCommand(ReplyToOtherCommand):
                 # return the random number as a symphony message
                 message = f"Delay test result: {self._resultmap[command.id].get()}"
                 self._resultmap.pop(command.id)
-                return Message(
-                    content=message,
-                    channel=command.channel,
-                )
+                return reply(command, message)
             else:
                 # reschedule for +5s
                 command.delay = datetime.now(UTC) + timedelta(seconds=5)
-                msg = Message(
-                    content="All bots are currently assisting other customers, please stay on the line...",
-                    channel=command.channel,
-                    backend=command.backend,
-                )
+                msg = reply(command, "All bots are currently assisting other customers, please stay on the line...")
                 return [command, msg]
 
 

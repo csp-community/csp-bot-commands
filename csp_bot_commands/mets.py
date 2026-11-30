@@ -1,8 +1,10 @@
 import logging
 from html import escape
 
-from chatom import DISCORD_CAPABILITIES, MATRIX_CAPABILITIES, SLACK_CAPABILITIES, TELEGRAM_CAPABILITIES, ZULIP_CAPABILITIES
+from chatom.format import Bold, FormattedMessage, Table, Text
 from csp_bot import BaseCommand, BaseCommandModel, BotCommand, Message, ReplyToOtherCommand
+
+from .reply import reply
 
 log = logging.getLogger(__name__)
 
@@ -26,62 +28,6 @@ __all__ = (
     "get_standings",
     "get_stats",
 )
-
-
-def _chunk_lines(lines: list[str], prefix: str, suffix: str, limit: int, line_len=len, format_chunk=lambda chunk: chunk) -> list[str]:
-    lines = list(lines)
-    available = limit - len(prefix) - len(suffix)
-    chunks: list[str] = []
-    current: list[str] = []
-    current_len = 0
-
-    if not lines:
-        return [f"{prefix}{suffix}"]
-
-    for line in lines:
-        safe_line = line if line_len(line) <= available else line[: max(0, available - 3)] + "..."
-        additional_len = line_len(safe_line) + (1 if current else 0)
-        if current and current_len + additional_len > available:
-            chunks.append("\n".join(current))
-            current = [safe_line]
-            current_len = line_len(safe_line)
-        else:
-            current.append(safe_line)
-            current_len += additional_len
-
-    if current:
-        chunks.append("\n".join(current))
-
-    return [f"{prefix}{format_chunk(chunk)}{suffix}" for chunk in chunks]
-
-
-def _plain_table_messages(kind: str, table: str, limit: int) -> list[str]:
-    return _chunk_lines(table.splitlines(), f"{kind}\n```\n", "\n```", limit)
-
-
-def _html_table_messages(kind: str, table: str, limit: int) -> list[str]:
-    prefix = f"<b>{escape(kind, quote=False)}</b>\n<pre>"
-    suffix = "</pre>"
-    return _chunk_lines(
-        table.splitlines(),
-        prefix,
-        suffix,
-        limit,
-        line_len=lambda line: len(escape(line, quote=False)),
-        format_chunk=lambda chunk: escape(chunk, quote=False),
-    )
-
-
-def _response_messages(command: BotCommand, contents: list[str]) -> Message | list[Message]:
-    messages = [
-        Message(
-            content=content,
-            channel=command.channel,
-            backend=command.backend,
-        )
-        for content in contents
-    ]
-    return messages[0] if len(messages) == 1 else messages
 
 
 def get_stats():
@@ -158,7 +104,7 @@ class MetsCommand(ReplyToOtherCommand):
     def help(self) -> str:
         return "Information about the Mets. Syntax: /mets [stats roster schedule standings]"
 
-    def execute(self, command: BotCommand) -> Message | list[Message] | None:
+    def execute(self, command: BotCommand) -> Message:
         log.info(f"Mets command: {command}")
 
         try:
@@ -177,40 +123,23 @@ class MetsCommand(ReplyToOtherCommand):
                 message = get_standings()
                 kind = "League Standings"
 
+            table = Table.from_data(data=message.astype(str).values.tolist(), headers=[str(column) for column in message.columns])
             if command.backend == "symphony":
-                message = message.to_html(index=False).replace('border="1"', "")
-                message = f'<expandable-card state="collapsed"><header>{kind}</header><body variant="default">{message}</body></expandable-card>'
+                # A collapsed card keeps a long table from filling the Symphony chat.
+                body = FormattedMessage(content=[table]).render_for(command.backend)
                 return Message(
-                    content=message,
+                    content=f'<expandable-card state="collapsed"><header>{escape(kind)}</header><body variant="default">{body}</body></expandable-card>',
                     channel=command.channel,
                     backend=command.backend,
                 )
-            table = message.to_markdown(index=False, tablefmt="plain")
-            if command.backend == "slack":
-                messages = _plain_table_messages(kind, table, SLACK_CAPABILITIES.max_message_length)
-            elif command.backend == "discord":
-                messages = _plain_table_messages(kind, table, DISCORD_CAPABILITIES.max_message_length)
-            elif command.backend == "telegram":
-                messages = _html_table_messages(kind, table, TELEGRAM_CAPABILITIES.max_message_length)
-            elif command.backend == "zulip":
-                messages = _plain_table_messages(kind, table, ZULIP_CAPABILITIES.max_message_length)
-            elif command.backend == "matrix":
-                messages = _html_table_messages(kind, table, MATRIX_CAPABILITIES.max_message_length)
-            else:
-                raise NotImplementedError(f"Unsupported backend: {command.backend}")
-
-            return _response_messages(command, messages)
+            return reply(command, Bold(child=Text(content=kind)), table)
         except ValueError:
             # error pulling tables
             log.exception("Error pulling Mets data")
             message = "Mets data unavailable right now!"
             if pandas is None:
                 message += " (pandas not installed)"
-            return Message(
-                content=message,
-                channel=command.channel,
-                backend=command.backend,
-            )
+            return reply(command, message)
 
 
 class MetsCommandModel(BaseCommandModel):

@@ -2,6 +2,8 @@ from random import choice
 
 from csp_bot import BaseCommand, BaseCommandModel, BotCommand, Message, ReplyCommand
 
+from .reply import reply
+
 __all__ = ("ChooseCommand", "ChooseCommandModel")
 
 
@@ -21,7 +23,7 @@ class ChooseCommand(ReplyCommand):
     def execute(self, command: BotCommand) -> Message:
         options = [arg.strip() for arg in command.args if arg.strip()]
         content = choice(options) if len(options) >= 2 else f"Usage: {self.usage()}"
-        return Message(content=content, channel=command.channel, backend=command.backend)
+        return reply(command, content)
 
 
 class ChooseCommandModel(BaseCommandModel):

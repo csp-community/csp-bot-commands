@@ -1,9 +1,7 @@
 import logging
 from random import choice
-from typing import cast
 
-from csp_bot import BaseCommand, BaseCommandModel, BotCommand, Message, ReplyToOtherCommand, mention_user
-from csp_bot.utils import Backend
+from csp_bot import BaseCommand, BaseCommandModel, BotCommand, Message, ReplyToOtherCommand
 
 from .common import (
     COLORS,
@@ -13,6 +11,7 @@ from .common import (
     SHAKESPEREAN_NOUNS,
     a_or_an,
 )
+from .reply import joined, reply
 
 __all__ = (
     "TroutSlapCommand",
@@ -35,23 +34,16 @@ class TroutSlapCommand(ReplyToOtherCommand):
 
     def execute(self, command: BotCommand) -> Message | None:
         log.info(f"Trout command: {command}")
-        author = mention_user(command.source, cast(Backend, command.backend))
-        target = [mention_user(user, cast(Backend, command.backend)) for user in command.targets]
-        if not target:
+        targets = joined(command.targets)
+        if not targets:
             return
         color = choice(COLORS)
         fish = choice(FISH) if "random" in command.args else "trout"
         modifier_one = choice(SHAKEPEREAN_MODIFIERS_ONE)
         modifier_two = choice(SHAKEPEREAN_MODIFIERS_TWO)
         noun = choice(SHAKESPEREAN_NOUNS)
-        message = (
-            f'{author} slaps {" ".join(target)} with {a_or_an(color)} {color} {fish} while yelling "Thou {modifier_one}, {modifier_two} {noun}!"'
-        )
-        return Message(
-            content=message,
-            channel=command.channel,
-            backend=command.backend,
-        )
+        message = f' with {a_or_an(color)} {color} {fish} while yelling "Thou {modifier_one}, {modifier_two} {noun}!"'
+        return reply(command, command.source, " slaps ", *targets, message)
 
 
 class TroutSlapCommandModel(BaseCommandModel):
