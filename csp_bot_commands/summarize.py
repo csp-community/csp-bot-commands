@@ -14,8 +14,12 @@ Reply to the bot's response to ask follow-up questions about the summary.
 """
 
 import logging
+from html import escape
 
+from chatom.format import Code
 from csp_bot import BaseCommand, BaseCommandModel, BotCommand
+
+from .reply import reply
 
 try:
     from chatom.agent.toolset import AccessPolicy
@@ -146,7 +150,7 @@ if _HAS_AGENT:
             """Wrap summary in a collapsible expandable-card."""
             source_room, n = _parse_summarize_args(command)
             if source_room:
-                header_text = f"Summary of {source_room} ({n} messages)"
+                header_text = f"Summary of {escape(source_room, quote=False)} ({n} messages)"
             else:
                 header_text = f"Channel summary ({n} messages)"
             return f'<expandable-card state="collapsed"><header><b>{header_text}</b></header><body>{messageml}</body></expandable-card>'
@@ -174,11 +178,12 @@ else:
             return command
 
         def execute(self, command: BotCommand):
-            from chatom import Message
-
-            return Message(
-                content="The /summarize command requires the `agent` extra. Install with: pip install csp-bot[agent]",
-                channel=command.channel,
+            return reply(
+                command,
+                "The /summarize command requires the ",
+                Code(content="agent"),
+                " extra. Install with: ",
+                Code(content="pip install csp-bot[agent]"),
                 metadata={"backend": command.backend},
             )
 

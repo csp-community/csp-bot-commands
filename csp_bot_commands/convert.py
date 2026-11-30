@@ -2,6 +2,8 @@ from math import isfinite
 
 from csp_bot import BaseCommand, BaseCommandModel, BotCommand, Message, ReplyCommand
 
+from .reply import reply
+
 __all__ = ("ConvertCommand", "ConvertCommandModel")
 
 _UNITS = {
@@ -68,7 +70,7 @@ class ConvertCommand(ReplyCommand):
                         content = f"{value:.10g} {source} = {result:.10g} {target}"
                     else:
                         content = "Conversion result is too large."
-        return Message(content=content, channel=command.channel, backend=command.backend)
+        return reply(command, content)
 
 
 class ConvertCommandModel(BaseCommandModel):

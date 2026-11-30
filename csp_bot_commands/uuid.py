@@ -2,6 +2,8 @@ from uuid import uuid4
 
 from csp_bot import BaseCommand, BaseCommandModel, BotCommand, Message, ReplyCommand
 
+from .reply import reply
+
 __all__ = ("UuidCommand", "UuidCommandModel")
 
 
@@ -20,7 +22,7 @@ class UuidCommand(ReplyCommand):
 
     def execute(self, command: BotCommand) -> Message:
         content = f"Usage: {self.usage()}" if command.args else str(uuid4())
-        return Message(content=content, channel=command.channel, backend=command.backend)
+        return reply(command, content)
 
 
 class UuidCommandModel(BaseCommandModel):

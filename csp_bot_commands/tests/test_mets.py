@@ -2,6 +2,8 @@ from unittest.mock import patch
 
 import pandas as pd
 import pytest
+from chatom import DISCORD_CAPABILITIES
+from chatom.backend.split import split_content
 from csp_bot import BotCommand, User
 from lxml.etree import XMLSyntaxError
 
@@ -184,7 +186,7 @@ class TestMets:
             elif args[0] == "standings":
                 assert "League Standings" in messages[0].content
 
-    def test_discord_standings_are_split_under_message_limit(self):
+    def test_discord_standings_split_under_message_limit_when_sent(self):
         standings = pd.DataFrame(
             [
                 {
@@ -212,9 +214,10 @@ class TestMets:
                 )
             )
         assert msg is not None
-        messages = msg if isinstance(msg, list) else [msg]
-        assert len(messages) > 1
-        assert all(len(message.content) <= 2000 for message in messages)
+        # chatom's send_message splits the reply at Discord's limit, reopening the code fence in each piece.
+        pieces = split_content(msg.content, DISCORD_CAPABILITIES.max_message_length)
+        assert len(pieces) > 1
+        assert all(len(piece) <= 2000 and piece.count("```") == 2 for piece in pieces)
 
     def test_telegram_standings_use_html_pre_block(self):
         with patch("csp_bot_commands.mets.get_standings", return_value=pd.DataFrame([{"Team": "NYM", "Name": "New York Mets"}])):
@@ -229,18 +232,17 @@ class TestMets:
         assert "<pre>" in msg.content
 
 
-def test_zulip_standings_use_a_fenced_block():
+def test_zulip_standings_use_a_markdown_table():
     with patch("csp_bot_commands.mets.get_standings", return_value=pd.DataFrame([{"Team": "NYM", "Name": "New York Mets"}])):
         msg = MetsCommand().execute(
             BotCommand.model_validate({"backend": "zulip", "channel_id": "7", "channel_name": "general", "source": User(id="123"), "args": ()})
         )
     assert not isinstance(msg, list)
     assert msg is not None
-    assert msg.content.startswith("League Standings\n```\n")
-    assert msg.content.endswith("\n```")
+    assert msg.content == "**League Standings**\n\n| Team | Name          |\n|------|---------------|\n| NYM  | New York Mets |"
 
 
-def test_matrix_standings_use_an_escaped_html_pre_block():
+def test_matrix_standings_use_an_escaped_html_table():
     with patch("csp_bot_commands.mets.get_standings", return_value=pd.DataFrame([{"Team": "NYM", "Name": "Mets <&>"}])):
         msg = MetsCommand().execute(
             BotCommand.model_validate(
@@ -249,6 +251,5 @@ def test_matrix_standings_use_an_escaped_html_pre_block():
         )
     assert not isinstance(msg, list)
     assert msg is not None
-    assert msg.content.startswith("<b>League Standings</b>\n<pre>")
-    assert "Mets &lt;&amp;&gt;" in msg.content
-    assert msg.content.endswith("</pre>")
+    assert msg.content.startswith("<b>League Standings</b><table>")
+    assert "<td>Mets &lt;&amp;&gt;</td>" in msg.content

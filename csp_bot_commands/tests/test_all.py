@@ -41,7 +41,7 @@ def test_fallback_help_separates_description_and_usage(monkeypatch, module_name,
     module = {"ask": ask, "summarize": summarize}[module_name]
     monkeypatch.setitem(sys.modules, "csp_bot.commands.agent", None)
     monkeypatch.setitem(sys.modules, "pydantic_ai", None)
-    command = runpy.run_path(module.__file__)[class_name]()
+    command = runpy.run_module(module.__name__)[class_name]()
     assert "requires agent extra" in command.help()
     assert "Syntax:" not in command.help()
     assert command.usage() == syntax

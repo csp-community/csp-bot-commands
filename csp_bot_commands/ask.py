@@ -9,7 +9,10 @@ Reply to the bot's response to continue the conversation.
 
 import logging
 
+from chatom.format import Code
 from csp_bot import BaseCommand, BaseCommandModel, BotCommand
+
+from .reply import reply
 
 try:
     from csp_bot.commands.agent import AgentCommand, AgentCommandModel
@@ -96,11 +99,12 @@ else:
             return command
 
         def execute(self, command: BotCommand):
-            from chatom import Message
-
-            return Message(
-                content="The /ask command requires the `agent` extra. Install with: pip install csp-bot[agent]",
-                channel=command.channel,
+            return reply(
+                command,
+                "The /ask command requires the ",
+                Code(content="agent"),
+                " extra. Install with: ",
+                Code(content="pip install csp-bot[agent]"),
                 metadata={"backend": command.backend},
             )
 
