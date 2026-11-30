@@ -126,8 +126,7 @@ def test_command_fallback_without_agent_dependencies(module_name, monkeypatch):
         return original_import(name, *args, **kwargs)
 
     monkeypatch.setattr(builtins, "__import__", without_agent)
-    assert module.__file__ is not None
-    fallback = runpy.run_path(module.__file__)
+    fallback = runpy.run_module(module.__name__)
     model_name = "AskCommandModel" if module_name == "ask" else "SummarizeCommandModel"
     command = fallback[model_name]().create_command()
     invocation = BotCommand.model_validate(
