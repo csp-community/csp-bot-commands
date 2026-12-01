@@ -63,6 +63,8 @@ if _HAS_AGENT:
     class SummarizeCommand(AgentCommand):
         """Summarize recent channel messages using an AI agent."""
 
+        aliases = ("summary", "tldr")
+
         def command(self) -> str:
             return "summarize"
 
@@ -162,6 +164,8 @@ else:
     from csp_bot import ReplyCommand
 
     class SummarizeCommand(ReplyCommand):  # type: ignore[no-redef]
+        aliases = ("summary", "tldr")
+
         def command(self) -> str:
             return "summarize"
 

@@ -8,6 +8,8 @@ __all__ = ("ChooseCommand", "ChooseCommandModel")
 
 
 class ChooseCommand(ReplyCommand):
+    aliases = ("pick",)
+
     def command(self) -> str:
         return "choose"
 

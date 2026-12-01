@@ -35,6 +35,8 @@ if _HAS_AGENT:
     class AskCommand(AgentCommand):
         """Free-form Q&A command. Replies to the bot continue the conversation."""
 
+        aliases = ("ai",)
+
         def command(self) -> str:
             return "ask"
 
@@ -83,6 +85,8 @@ else:
     from csp_bot import ReplyCommand
 
     class AskCommand(ReplyCommand):  # type: ignore[no-redef]
+        aliases = ("ai",)
+
         def command(self) -> str:
             return "ask"
 
