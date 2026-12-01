@@ -11,20 +11,23 @@ Miscellaneous commands for [csp-bot](http://github.com/Point72/csp-bot/)
 
 This package contains fun, testing, and utility commands for [csp-bot](http://github.com/Point72/csp-bot/).
 
-| Command      | Type      | Description                                                                                          |
-| :----------- | :-------- | :--------------------------------------------------------------------------------------------------- |
-| `/slap`      | `fun`     | Slap someone with a [wet trout](https://en.wikipedia.org/wiki/Wikipedia:Whacking_with_a_wet_trout)   |
-| `/mets`      | `utility` | Get information about the NY Mets baseball team, including roster, players, and schedule information |
-| `/thanks`    | `fun`     | Thank another user with a random object or cash                                                      |
-| `/_fun`      | `fun`     | Randomly generated/selected quotes or trivia                                                         |
-| `/delaytest` | `test`    | Tester command for delayed/repeated commands                                                         |
-| `/choose`    | `utility` | Pick one supplied option at random                                                                   |
-| `/convert`   | `utility` | Convert common units of length, mass, volume, duration, and temperature                              |
-| `/time`      | `utility` | Convert a date and time between timezones                                                            |
-| `/epoch`     | `utility` | Convert Unix seconds to an ISO datetime and back                                                     |
-| `/uuid`      | `utility` | Generate a random version 4 UUID                                                                     |
-| `/json`      | `utility` | Validate and pretty-print JSON                                                                       |
-| `/count`     | `utility` | Count characters, words, and lines                                                                   |
+| Command            | Type      | Description                                                                                          |
+| :----------------- | :-------- | :--------------------------------------------------------------------------------------------------- |
+| `/slap`, `/trout`  | `fun`     | Slap someone with a [wet trout](https://en.wikipedia.org/wiki/Wikipedia:Whacking_with_a_wet_trout)   |
+| `/mets`            | `utility` | Get information about the NY Mets baseball team, including roster, players, and schedule information |
+| `/thanks`          | `fun`     | Thank another user with a random object or cash                                                      |
+| `/_fun`            | `fun`     | Randomly generated/selected quotes or trivia                                                         |
+| `/delaytest`       | `test`    | Tester command for delayed/repeated commands                                                         |
+| `/choose`, `/pick` | `utility` | Pick one supplied option at random                                                                   |
+| `/convert`         | `utility` | Convert common units of length, mass, volume, duration, and temperature                              |
+| `/time`            | `utility` | Convert a date and time between timezones                                                            |
+| `/epoch`           | `utility` | Convert Unix seconds to an ISO datetime and back                                                     |
+| `/uuid`            | `utility` | Generate a random version 4 UUID                                                                     |
+| `/json`            | `utility` | Validate and pretty-print JSON                                                                       |
+| `/count`           | `utility` | Count characters, words, and lines                                                                   |
+
+Commands with two names answer to both. Aliases need a `csp-bot` version with
+command alias support; older versions ignore them.
 
 Any of these commands can be included in a `csp-bot` configuration [following the documentation](https://github.com/Point72/csp-bot/wiki/Overview#writing-commands):
 
@@ -162,8 +165,8 @@ require `csp-bot` support for the command class's `raw_args` option.
 
 ## Agent commands and MCP
 
-Install `csp-bot-commands[agent]` to enable `/ask` and `/summarize`. Both command
-models accept `model_name` and optional `mcp_servers` alongside the local chat
+Install `csp-bot-commands[agent]` to enable `/ask` (also `/ai`) and `/summarize`
+(also `/summary` and `/tldr`). Both command models accept `model_name` and optional `mcp_servers` alongside the local chat
 tools:
 
 ```yaml

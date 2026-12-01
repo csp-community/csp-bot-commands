@@ -23,6 +23,8 @@ log = logging.getLogger(__name__)
 
 
 class TroutSlapCommand(ReplyToOtherCommand):
+    aliases = ("trout",)
+
     def command(self) -> str:
         return "slap"
 
