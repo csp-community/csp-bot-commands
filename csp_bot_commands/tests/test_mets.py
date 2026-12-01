@@ -17,7 +17,8 @@ class TestMets:
         assert cmd.backends() == []  # All
         assert cmd.command() == "mets"
         assert cmd.name() == "Mets Information"
-        assert cmd.help() == "Information about the Mets. Syntax: /mets [stats roster schedule standings]"
+        assert cmd.help() == "Information about the Mets."
+        assert cmd.usage() == "/mets [stats | roster | schedule | standings]"
 
     @pytest.mark.parametrize("fetch", [get_roster, get_schedule, get_standings, get_stats])
     def test_data_fetch(self, fetch):

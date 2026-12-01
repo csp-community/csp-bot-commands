@@ -5,6 +5,7 @@ import pytest
 from chatom import Message, User
 from csp_bot import Bot, BotCommand, BotConfig
 from csp_bot.commands import HelpCommandModel
+from csp_bot.commands.arguments import ArgumentError, parse_arguments
 from hydra.utils import instantiate
 
 from csp_bot_commands import ChooseCommand, ConvertCommand, TimeCommand
@@ -22,17 +23,35 @@ def _command(args, backend="slack"):
     )
 
 
+def _run(command, args) -> str:
+    """Run a command the way the bot does: preexecute, parse the arguments, then execute."""
+    prepared = command.preexecute(_command(args))
+    try:
+        prepared.params = parse_arguments(command.args_model, prepared.args)
+    except ArgumentError as error:
+        return "\n".join(error.errors)
+    return command.execute(prepared).content
+
+
 def test_choose_returns_one_complete_option():
     options = ("pizza", "fish and chips", "sushi")
     with patch("csp_bot_commands.choose.choice", return_value="fish and chips") as choice:
-        result = ChooseCommand().execute(_command(options))
+        result = _run(ChooseCommand(), options)
     choice.assert_called_once_with(list(options))
-    assert result.content == "fish and chips"
+    assert result == "fish and chips"
 
 
-@pytest.mark.parametrize("args", [(), ("pizza",), ("", "pizza"), (" ", "")])
-def test_choose_requires_two_nonempty_options(args):
-    assert "Usage: /choose" in ChooseCommand().execute(_command(args)).content
+@pytest.mark.parametrize(
+    "args,error",
+    [
+        ((), "options: Field required"),
+        (("pizza",), "options: Give at least two options."),
+        (("", "pizza"), "at least two"),
+        ((" ", ""), "at least two"),
+    ],
+)
+def test_choose_requires_two_nonempty_options(args, error):
+    assert error in _run(ChooseCommand(), args)
 
 
 @pytest.mark.parametrize(
@@ -50,19 +69,21 @@ def test_choose_requires_two_nonempty_options(args):
         (("12", "m", "to", "m"), "12 m = 12 m"),
         (("1e308", "km", "to", "km"), "1e+308 km = 1e+308 km"),
         (("1e-20", "c", "to", "c"), "1e-20 c = 1e-20 c"),
+        (("10", "m", "km"), "10 m = 0.01 km"),
+        (("10", "m", "to=km"), "10 m = 0.01 km"),
+        (("10", "m", "--to", "km"), "10 m = 0.01 km"),
     ],
 )
 def test_convert_units(args, expected):
-    assert ConvertCommand().execute(_command(args)).content == expected
+    assert _run(ConvertCommand(), args) == expected
 
 
 @pytest.mark.parametrize(
     "args,error",
     [
-        ((), "Usage: /convert"),
-        (("10", "m", "km"), "Usage: /convert"),
-        (("10", "m", "as", "km"), "Usage: /convert"),
-        (("ten", "m", "to", "km"), "finite number"),
+        ((), "value: Field required"),
+        (("10", "m", "as", "km"), "Unexpected argument: km"),
+        (("ten", "m", "to", "km"), "valid number"),
         (("nan", "m", "to", "km"), "finite number"),
         (("inf", "m", "to", "km"), "finite number"),
         (("1e309", "m", "to", "km"), "finite number"),
@@ -72,7 +93,7 @@ def test_convert_units(args, expected):
     ],
 )
 def test_convert_invalid_inputs(args, error):
-    assert error in ConvertCommand().execute(_command(args)).content
+    assert error in _run(ConvertCommand(), args)
 
 
 @pytest.mark.parametrize(
@@ -93,7 +114,7 @@ def test_convert_invalid_inputs(args, error):
     ],
 )
 def test_time_conversion_includes_date_and_offset(args, expected):
-    content = TimeCommand().execute(_command(args)).content
+    content = _run(TimeCommand(), args)
     for line in expected:
         assert line in content
 
@@ -101,8 +122,8 @@ def test_time_conversion_includes_date_and_offset(args, expected):
 @pytest.mark.parametrize(
     "args,error",
     [
-        ((), "Usage: /time"),
-        (("2026-11-22T09:00", "UTC", "to", "Europe/London"), "Usage: /time"),
+        ((), "when: Field required"),
+        (("2026-11-22T09:00", "UTC", "to", "Europe/London"), "Unknown timezone to."),
         (("09:00", "UTC", "in", "Europe/London"), "ISO date and time"),
         (("2026-11-22T09:00+01:00", "UTC", "in", "Europe/London"), "without a UTC offset"),
         (("2026-11-22T09:00", "Nowhere/Unknown", "in", "UTC"), "Unknown timezone"),
@@ -112,13 +133,13 @@ def test_time_conversion_includes_date_and_offset(args, expected):
     ],
 )
 def test_time_rejects_invalid_or_ambiguous_inputs(args, error):
-    assert error in TimeCommand().execute(_command(args)).content
+    assert error in _run(TimeCommand(), args)
 
 
 def test_time_now_uses_current_instant():
     with patch("csp_bot_commands.time.datetime", wraps=datetime) as clock:
         clock.now.return_value = datetime(2026, 11, 22, 14, 0, tzinfo=UTC)
-        content = TimeCommand().execute(_command(("now", "UTC", "in", "Asia/Tokyo"))).content
+        content = _run(TimeCommand(), ("now", "UTC", "in", "Asia/Tokyo"))
     assert "2026-11-22T23:00:00+09:00 Asia/Tokyo" in content
 
 

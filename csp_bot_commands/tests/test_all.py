@@ -51,7 +51,7 @@ def test_ask_instructions_use_real_file_tools_and_defaults(monkeypatch):
     from csp_bot_commands import ask
 
     agent_type = Mock()
-    monkeypatch.setattr(ask, "Agent", agent_type)
+    monkeypatch.setattr("pydantic_ai.Agent", agent_type)
     command = ask.AskCommand()
     monkeypatch.setattr(command, "get_model", lambda: object())
     monkeypatch.setattr(command, "build_toolset", lambda _command: object())
@@ -63,12 +63,32 @@ def test_ask_instructions_use_real_file_tools_and_defaults(monkeypatch):
         assert term in instructions
 
 
+def test_ask_prompt_keeps_mentions_as_written():
+    from unittest.mock import MagicMock, patch
+
+    from chatom import Channel, ChannelType, Message, User
+    from csp_bot import Bot, BotConfig
+
+    from csp_bot_commands import ask
+
+    bot = Bot(config=BotConfig())
+    bot.load_commands([ask.AskCommandModel()])
+    bot._configs["slack"] = MagicMock(bot_name="")
+    content = "<@UBOT> /ask what did <@U2> say"
+    message = Message(
+        content=content, author=User(id="a"), channel=Channel(id="D1", channel_type=ChannelType.DIRECT), mentions=[User(id="UBOT"), User(id="U2")]
+    )
+    with patch.object(Bot, "_get_bot_id", return_value="UBOT"), patch.object(Bot, "_get_bot_name", return_value="bot"):
+        command = bot._extract_commands(message, "slack", "D1", content, list(message.mentions), prepare=False)
+    assert bot._commands["ask"].build_prompt(command) == "what did <@U2> say"
+
+
 def test_summarize_instructions_resolve_user_ids(monkeypatch):
     pytest.importorskip("pydantic_ai")
     from csp_bot_commands import summarize
 
     agent_type = Mock()
-    monkeypatch.setattr(summarize, "Agent", agent_type)
+    monkeypatch.setattr("pydantic_ai.Agent", agent_type)
     command = summarize.SummarizeCommand()
     monkeypatch.setattr(command, "get_model", lambda: object())
     monkeypatch.setattr(command, "build_toolset", lambda _command: object())

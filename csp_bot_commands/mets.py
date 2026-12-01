@@ -95,6 +95,8 @@ def get_standings():
 
 
 class MetsCommand(ReplyToOtherCommand):
+    category = "Utility"
+
     def command(self) -> str:
         return "mets"
 
@@ -102,7 +104,10 @@ class MetsCommand(ReplyToOtherCommand):
         return "Mets Information"
 
     def help(self) -> str:
-        return "Information about the Mets. Syntax: /mets [stats roster schedule standings]"
+        return "Information about the Mets."
+
+    def usage(self) -> str:
+        return "/mets [stats | roster | schedule | standings]"
 
     def execute(self, command: BotCommand) -> Message:
         log.info(f"Mets command: {command}")

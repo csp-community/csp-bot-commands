@@ -43,8 +43,7 @@ jobs:
 
       - name: Install bot command and sent-message support
         run: |
-          uv pip install "chatom[agent,csp]>=0.2.6"
-          uv pip install "csp-bot[agent,mcp] @ git+https://github.com/Point72/csp-bot.git@19f0c476e576830ae308e7ad0d0fffa7ce6a6629"
+          uv pip install "chatom[agent,csp]>=0.2.8"
 
       - name: Lint
         run: make lint

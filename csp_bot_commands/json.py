@@ -10,6 +10,8 @@ __all__ = ("JsonCommand", "JsonCommandModel")
 class JsonCommand(ReplyCommand):
     raw_args = True
 
+    category = "Utility"
+
     def command(self) -> str:
         return "json"
 

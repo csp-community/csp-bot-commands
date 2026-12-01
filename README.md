@@ -26,8 +26,8 @@ This package contains fun, testing, and utility commands for [csp-bot](http://gi
 | `/json`            | `utility` | Validate and pretty-print JSON                                                                       |
 | `/count`           | `utility` | Count characters, words, and lines                                                                   |
 
-Commands with two names answer to both. Aliases need a `csp-bot` version with
-command alias support; older versions ignore them.
+Commands with two names answer to both. `/help` lists the commands by type, and
+`/help <command>` shows a command's usage, arguments, and examples.
 
 Any of these commands can be included in a `csp-bot` configuration [following the documentation](https://github.com/Point72/csp-bot/wiki/Overview#writing-commands):
 
@@ -78,8 +78,10 @@ containing spaces:
 
 ### `/convert`
 
-`/convert <value> <unit> to <unit>` converts between units of the same quantity.
-Unit names are case-insensitive. Results show up to ten significant digits.
+`/convert <value> <unit> [to] <unit>` converts between units of the same
+quantity. The `to` is optional, and the target unit can also be given as
+`to=km` or `--to km`. Unit names are case-insensitive. Results show up to ten
+significant digits.
 
 | Quantity    | Units                                         |
 | ----------- | --------------------------------------------- |
@@ -100,7 +102,7 @@ incompatible quantities, and results outside the numeric range return an error.
 
 ### `/time`
 
-`/time <YYYY-MM-DDTHH:MM|now> <source-zone> in <target-zone> [<target-zone> ...]`
+`/time <YYYY-MM-DDTHH:MM|now> <source-zone> [in] <target-zone> [<target-zone> ...]`
 shows the source and target times with dates and UTC offsets. Timezones use IANA
 names such as `America/New_York`, `Europe/London`, and `Asia/Tokyo`; `UTC` is also
 accepted. `now` uses the current instant.

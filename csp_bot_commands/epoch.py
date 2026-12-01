@@ -11,6 +11,8 @@ _EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 
 
 class EpochCommand(ReplyCommand):
+    category = "Utility"
+
     def command(self) -> str:
         return "epoch"
 

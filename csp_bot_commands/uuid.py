@@ -8,6 +8,8 @@ __all__ = ("UuidCommand", "UuidCommandModel")
 
 
 class UuidCommand(ReplyCommand):
+    category = "Utility"
+
     def command(self) -> str:
         return "uuid"
 
