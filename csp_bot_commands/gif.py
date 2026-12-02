@@ -104,8 +104,9 @@ async def download_public_gif(url: str) -> bytes:
 
 
 class GifRunner:
-    def __init__(self, model: Any, local: Any, servers: list[Any], channel_id: str, search_site: str = "giphy.com"):
+    def __init__(self, model: Any, local: Any, servers: list[Any], channel_id: str, search_site: str = "giphy.com", review: bool = True):
         self.model = model
+        self.review = review
         self.local = local
         self.servers = servers
         self.channel_id = channel_id
@@ -151,14 +152,20 @@ class GifRunner:
                         if not asset:
                             continue
                         data = await download_public_gif(asset)
-                        sheets, count = await asyncio.to_thread(gif_review_images, data)
-                        reviewed += 1
-                        verdict = await judge.run(
-                            [json.dumps({"query": query, "frames": count}), *[BinaryContent(data=sheet, media_type="image/png") for sheet in sheets]]
-                        )
-                        log.info("GIF candidate review frames=%d safe=%s relevant=%s", count, verdict.output.safe, verdict.output.relevant)
-                        if not verdict.output.approved:
-                            continue
+                        if self.review:
+                            sheets, count = await asyncio.to_thread(gif_review_images, data)
+                            reviewed += 1
+                            verdict = await judge.run(
+                                [
+                                    json.dumps({"query": query, "frames": count}),
+                                    *[BinaryContent(data=sheet, media_type="image/png") for sheet in sheets],
+                                ]
+                            )
+                            log.info("GIF candidate review frames=%d safe=%s relevant=%s", count, verdict.output.safe, verdict.output.relevant)
+                            if not verdict.output.approved:
+                                continue
+                        elif not data.startswith((b"GIF87a", b"GIF89a")):
+                            raise ValueError("Candidate is not a GIF.")
                         uploaded = await self.local.call(
                             "upload_file",
                             {
@@ -166,15 +173,19 @@ class GifRunner:
                                 "filename": "reaction.gif",
                                 "content_type": "image/gif",
                                 "data_base64": base64.b64encode(data).decode("ascii"),
-                                "content": "Visually reviewed GIF",
+                                "content": "Visually reviewed GIF" if self.review else "GIF",
                             },
                         )
                         if not uploaded.get("ok") or not uploaded.get("message_id"):
-                            return self._result("A matching GIF passed visual review, but its upload failed.")
-                        return self._result(f"Uploaded a GIF reviewed for workplace safety and relevance. Source: {page_url}")
+                            return self._result("A matching GIF was found, but its upload failed.")
+                        if self.review:
+                            return self._result(f"Uploaded a GIF reviewed for workplace safety and relevance. Source: {page_url}")
+                        return self._result(f"Uploaded a GIF. Source: {page_url}")
                     except (TypeError, ValueError, OSError, httpx2.HTTPError, RuntimeError, ToolError, MCPError) as exc:
                         log.warning("GIF candidate skipped: %s", type(exc).__name__)
-                return self._result(f"No GIF passed retrieval and visual safety/relevance checks ({reviewed} candidates visually reviewed).")
+                if self.review:
+                    return self._result(f"No GIF passed retrieval and visual safety/relevance checks ({reviewed} candidates visually reviewed).")
+                return self._result("No GIF could be retrieved.")
         except (MCPError, ToolError, httpx2.HTTPError, OSError) as exc:
             log.warning("GIF search service failed: %s", type(exc).__name__)
             return self._result("The GIF search/fetch service failed. No GIF was uploaded.")
@@ -191,6 +202,8 @@ class GifRunner:
 class GifCommand(AgentCommand):
     timeout: int = 300
     search_site: str = "giphy.com"
+    # Set False to upload the first GIF found without the vision-model safety and relevance check.
+    review: bool = True
 
     category = "Fun"
 
@@ -201,7 +214,7 @@ class GifCommand(AgentCommand):
         return "GIF"
 
     def help(self) -> str:
-        return "Search and attach a visually reviewed workplace-safe GIF."
+        return "Search and attach a visually reviewed workplace-safe GIF." if self.review else "Search and attach a GIF."
 
     def usage(self) -> str:
         return "/gif <description>"
@@ -210,7 +223,7 @@ class GifCommand(AgentCommand):
         return " ".join(command.args)
 
     def build_agent(self, command: Any) -> Any:
-        return GifRunner(self.get_model(), self.build_toolset(command), self.mcp_servers, command.channel_id, self.search_site)
+        return GifRunner(self.get_model(), self.build_toolset(command), self.mcp_servers, command.channel_id, self.search_site, self.review)
 
     def _prompt_prefix(self, command: Any) -> str:
         return ""
