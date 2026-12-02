@@ -8,6 +8,8 @@ __all__ = ("CountCommand", "CountCommandModel")
 class CountCommand(ReplyCommand):
     raw_args = True
 
+    category = "Utility"
+
     def command(self) -> str:
         return "count"
 

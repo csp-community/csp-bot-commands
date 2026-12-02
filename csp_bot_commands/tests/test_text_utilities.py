@@ -121,7 +121,7 @@ def test_text_utilities_parse_route_and_appear_in_help(backend, model, text, exp
     assert response.metadata["backend"] == backend
     parsed.args = (parsed.command,)
     parsed.command = "help"
-    assert "Syntax:" in bot._execute_command(parsed)[0].content
+    assert "Usage:" in bot._execute_command(parsed)[0].content
 
 
 def test_json_keeps_embedded_directives_and_mentions_as_data():
@@ -136,6 +136,7 @@ def test_json_keeps_embedded_directives_and_mentions_as_data():
     ):
         parsed = bot._extract_commands(Message(content=text), "slack", "room", text, [User(id="user")])
     assert parsed.args == (payload,)
-    assert parsed.targets == () and parsed.channel_id == "room"
+    # The text stays raw; the mentioned user is still a target.
+    assert [user.id for user in parsed.targets] == ["user"] and parsed.channel_id == "room"
     resolve.assert_not_called()
     assert "Invalid JSON" not in bot._execute_command(parsed)[0].content

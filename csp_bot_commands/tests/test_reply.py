@@ -2,7 +2,7 @@ import pytest
 from chatom.format import Bold, Code, Text
 from csp_bot import BotCommand, User
 
-from csp_bot_commands.choose import ChooseCommand
+from csp_bot_commands.choose import ChooseArgs, ChooseCommand
 from csp_bot_commands.reply import joined, reply
 
 
@@ -15,7 +15,7 @@ def _command(backend: str, *args: str) -> BotCommand:
 @pytest.mark.parametrize(
     "backend, expected",
     [
-        ("slack", "a <b> & c"),
+        ("slack", "a &lt;b&gt; &amp; c"),
         ("discord", "a <b> & c"),
         ("symphony", "a &lt;b&gt; &amp; c"),
         ("telegram", "a &lt;b&gt; &amp; c"),
@@ -48,5 +48,7 @@ def test_reply_targets_the_command_channel_and_backend():
 
 
 def test_choose_escapes_user_options_on_symphony():
-    message = ChooseCommand().execute(_command("symphony", "a<b", "a<b"))
+    command = _command("symphony", "a<b", "a<b")
+    command.params = ChooseArgs(options=list(command.args))
+    message = ChooseCommand().execute(command)
     assert message.content == "a&lt;b"

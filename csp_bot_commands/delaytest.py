@@ -27,6 +27,8 @@ class DelayTestCommand(ReplyToOtherCommand):
         self._threadpool = ThreadPool()
         self._resultmap = {}
 
+    category = "Testing"
+
     def command(self) -> str:
         return "_delaytest"
 
@@ -45,7 +47,7 @@ class DelayTestCommand(ReplyToOtherCommand):
         command.delay = datetime.now(UTC) + timedelta(seconds=5)
         return command
 
-    def execute(self, command: BotCommand) -> Message | list[BotCommand | Message] | None:  # ty: ignore[incompatible-method-override]
+    def execute(self, command: BotCommand) -> Message | list[BotCommand | Message] | None:
         log.critical(f"Delaytest command: {command}")
 
         if command.id in self._resultmap:

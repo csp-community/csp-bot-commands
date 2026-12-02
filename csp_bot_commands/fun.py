@@ -55,6 +55,8 @@ log = logging.getLogger(__name__)
 
 
 class FunCommand(ReplyToOtherCommand):
+    category = "Fun"
+
     def command(self) -> str:
         return "_fun"
 

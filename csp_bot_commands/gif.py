@@ -192,6 +192,8 @@ class GifCommand(AgentCommand):
     timeout: int = 300
     search_site: str = "giphy.com"
 
+    category = "Fun"
+
     def command(self) -> str:
         return "gif"
 

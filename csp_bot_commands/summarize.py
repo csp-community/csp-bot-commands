@@ -15,6 +15,7 @@ Reply to the bot's response to ask follow-up questions about the summary.
 
 import logging
 from html import escape
+from typing import Any
 
 from chatom.format import Code
 from csp_bot import BaseCommand, BaseCommandModel, BotCommand
@@ -24,7 +25,7 @@ from .reply import reply
 try:
     from chatom.agent.toolset import AccessPolicy
     from csp_bot.commands.agent import AgentCommand, AgentCommandModel
-    from pydantic_ai import Agent
+    from pydantic_ai import Agent  # noqa: F401  (the agent extra is installed)
 
     _HAS_AGENT = True
 except ImportError:
@@ -65,6 +66,8 @@ if _HAS_AGENT:
 
         aliases = ("summary", "tldr")
 
+        category = "AI"
+
         def command(self) -> str:
             return "summarize"
 
@@ -77,13 +80,12 @@ if _HAS_AGENT:
         def usage(self) -> str:
             return '/summarize ["Room Name"] [N]'
 
-        def build_agent(self, command: BotCommand) -> Agent:
+        def build_agent(self, command: BotCommand) -> Any:
             if self.build_toolset(command) is None:
                 raise RuntimeError(f"No backend available for {command.backend}; cannot read channel history.")
-            return Agent(
-                self.get_model(),
-                toolsets=self.build_toolsets(command),
-                instructions=(
+            return self.build_model_agent(
+                command,
+                (
                     "You are a concise summarizer. When asked to summarize, "
                     "use the read_channel_history tool to fetch recent messages, "
                     "then provide a clear, organized summary. Group related topics "
@@ -165,6 +167,8 @@ else:
 
     class SummarizeCommand(ReplyCommand):  # type: ignore[no-redef]
         aliases = ("summary", "tldr")
+
+        category = "AI"
 
         def command(self) -> str:
             return "summarize"

@@ -8,6 +8,7 @@ Reply to the bot's response to continue the conversation.
 """
 
 import logging
+from typing import Any
 
 from chatom.format import Code
 from csp_bot import BaseCommand, BaseCommandModel, BotCommand
@@ -16,7 +17,7 @@ from .reply import reply
 
 try:
     from csp_bot.commands.agent import AgentCommand, AgentCommandModel
-    from pydantic_ai import Agent
+    from pydantic_ai import Agent  # noqa: F401  (the agent extra is installed)
 
     _HAS_AGENT = True
 except ImportError:
@@ -35,7 +36,11 @@ if _HAS_AGENT:
     class AskCommand(AgentCommand):
         """Free-form Q&A command. Replies to the bot continue the conversation."""
 
+        # The question is the text as written, mentions included.
+        raw_args = True
         aliases = ("ai",)
+
+        category = "AI"
 
         def command(self) -> str:
             return "ask"
@@ -49,11 +54,10 @@ if _HAS_AGENT:
         def usage(self) -> str:
             return "/ask <question>"
 
-        def build_agent(self, command: BotCommand) -> Agent:
-            return Agent(
-                self.get_model(),
-                toolsets=self.build_toolsets(command),
-                instructions=(
+        def build_agent(self, command: BotCommand) -> Any:
+            return self.build_model_agent(
+                command,
+                (
                     "You are a helpful assistant in a team chat. Be concise and direct. "
                     "Use markdown formatting when helpful. "
                     "Images the user attaches to their message are provided to you directly — "
@@ -86,6 +90,8 @@ else:
 
     class AskCommand(ReplyCommand):  # type: ignore[no-redef]
         aliases = ("ai",)
+
+        category = "AI"
 
         def command(self) -> str:
             return "ask"
