@@ -113,3 +113,56 @@ async def test_upload_occurs_only_after_visual_approval(monkeypatch, approved, t
     else:
         local.call.assert_not_awaited()
         assert "No GIF passed" in result.output
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("valid_gif", [True, False])
+async def test_upload_without_review_skips_judge(monkeypatch, valid_gif):
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock, MagicMock
+
+    from csp_bot_commands import gif
+
+    class Server:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return None
+
+        @property
+        def client(self):
+            return self
+
+        async def call_tool(self, name, args):
+            if name == "web_search":
+                return SimpleNamespace(structured_content={"results": "URL: https://giphy.com/gifs/cat-1"})
+            return SimpleNamespace(structured_content={"metadata": {"image_urls": ["https://media.giphy.com/test.gif"]}})
+
+    servers = [SimpleNamespace(prefix=prefix, build_server=Server) for prefix in ("search", "fetch")]
+    local = SimpleNamespace(call=AsyncMock(return_value={"ok": True, "message_id": "GIF1"}))
+    factory = MagicMock()
+    monkeypatch.setattr(gif, "Agent", factory)
+    data = _gif(["red", "blue"]) if valid_gif else b"<html>not a gif</html>"
+    monkeypatch.setattr(gif, "download_public_gif", AsyncMock(return_value=data))
+
+    result = await gif.GifRunner("test-model", local, servers, "C1", review=False).run("cat")
+
+    factory.__getitem__.return_value.return_value.run.assert_not_called()
+    if valid_gif:
+        local.call.assert_awaited_once()
+        assert local.call.await_args.args[1]["content"] == "GIF"
+        assert result.output == "Uploaded a GIF. Source: https://giphy.com/gifs/cat-1"
+    else:
+        local.call.assert_not_awaited()
+        assert result.output == "No GIF could be retrieved."
+
+
+def test_help_reflects_review_setting():
+    from csp_bot_commands.gif import GifCommand
+
+    class Unreviewed(GifCommand):
+        review = False
+
+    assert "reviewed" in GifCommand().help()
+    assert Unreviewed().help() == "Search and attach a GIF."
